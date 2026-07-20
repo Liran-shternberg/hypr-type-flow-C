@@ -1,7 +1,7 @@
 #include "config.h"
-#include "socket.h"
 #include "event_loop.h"
 #include "event_parser.h"
+#include "socket.h"
 #include <signal.h>
 #include <stdio.h>
 #include <unistd.h>
