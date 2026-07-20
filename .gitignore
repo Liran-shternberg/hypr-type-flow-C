@@ -1,0 +1,15 @@
+# Build
+hypr-type-flow
+obj/
+*.o
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
