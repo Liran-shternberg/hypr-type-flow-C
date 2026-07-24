@@ -1,5 +1,5 @@
-#ifndef HYPRCTL_H
-#define HYPRCTL_H
+#ifndef HTF_HYPRCTL_H
+#define HTF_HYPRCTL_H
 
 void run_hyprctl_command(const char *args);
 

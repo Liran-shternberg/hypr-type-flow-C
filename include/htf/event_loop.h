@@ -1,5 +1,5 @@
-#ifndef EVENT_LOOP_H
-#define EVENT_LOOP_H
+#ifndef HTF_EVENT_LOOP_H
+#define HTF_EVENT_LOOP_H
 
 typedef void (*event_callback)(const char *line);
 

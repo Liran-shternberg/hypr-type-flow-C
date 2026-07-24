@@ -1,5 +1,5 @@
 CC      ?= gcc
-CFLAGS  ?= -Wall -Wextra -std=c11 -g
+CFLAGS  ?= -Wall -Wextra -std=c11 -g -I include
 LDFLAGS ?=
 PREFIX  ?= /usr/local
 
