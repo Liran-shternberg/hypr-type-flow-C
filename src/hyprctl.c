@@ -4,10 +4,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-// this is per device i need to ask if its needed like that or should we do it
-// in bulk for all keyboards availble ? i think we should do it for all
-// keyboards in bulk instead of passing each keyboard but we can just use this
-// function in a loop later but maybe its bloated and not good.
 int get_active_layout_index(const char *device_name) {
   FILE *fp = popen("hyprctl -j devices", "r");
   if (fp == NULL) {
@@ -18,12 +14,14 @@ int get_active_layout_index(const char *device_name) {
   char buffer[8192];
   size_t total_read = 0;
   size_t n;
+
   while ((n = fread(buffer + total_read, 1, sizeof(buffer) - total_read - 1,
                     fp)) > 0) {
     total_read += n;
     if (total_read >= sizeof(buffer) - 1)
       break;
   }
+
   buffer[total_read] = '\0';
   pclose(fp);
 

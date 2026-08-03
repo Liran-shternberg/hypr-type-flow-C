@@ -9,6 +9,7 @@ obj/
 *.swp
 *.swo
 *~
+compile_flags.txt
 
 # OS
 .DS_Store

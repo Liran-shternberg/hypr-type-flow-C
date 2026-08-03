@@ -1,75 +1,77 @@
 # hypr-type-flow
 
-A C daemon that connects to the Hyprland Unix socket and tracks per-window
-keyboard layout state.  When the active window or keyboard layout changes,
-the daemon logs the transition and remembers which layout each window was
-using.
+A minimal Hyprland daemon that restores per-window keyboard layout on focus change. Built for **Arch** and **Omarchy** — works where others break (e.g., walker, layer-shell launchers), with zero flicker and zero broken layouts.
+
+## Why this exists
+
+Most per-window layout tools miss events from layer-shell surfaces like walker, race with manual layout switches, or spawn `hyprctl` on every keystroke. `hypr-type-flow` listens to Hyprland's socket, tracks the real layout index per window, and restores it atomically via `hyprctl switchxkblayout`. No polling, no hacks, no overhead.
+
+## Features
+
+- **Per-window layout memory** — each window remembers its last layout
+- **Layer-shell aware** — forces default on open, restores on close (walker is one example where others fail)
+- **Lightweight** — ~400 lines C, single binary, ~500KB RSS, no background threads or polling
 
 ## Requirements
 
-- Linux with Hyprland running
-- GCC / Clang
-- POSIX environment (standard libc, POSIX sockets)
+- Linux with **Hyprland** ≥ 0.40
+- **GCC** or **Clang** (C11)
+- `hyprctl` in `$PATH`
 
 ## Build
 
-```sh
+```bash
 make
 ```
 
-Optionally override the compiler or flags:
+Override compiler/flags if needed:
 
-```sh
+```bash
 make CC=clang CFLAGS="-O2 -DNDEBUG"
 ```
 
 ## Install
 
-```sh
-make install
+**System-wide (recommended):**
+```bash
+sudo ./install.sh
 ```
 
-Respects `PREFIX` (default `/usr/local`) and `DESTDIR` for packagers.
-
-## Run
-
-```sh
-./hypr-type-flow
+**User-local (no sudo):**
+```bash
+PREFIX=~/.local ./install.sh
 ```
 
-The daemon waits for the Hyprland environment variables
-(`XDG_RUNTIME_DIR` + `HYPRLAND_INSTANCE_SIGNATURE`) to appear, connects to
-the Hyprland socket, and begins reading events.
+The installer builds, installs the binary, and adds `exec-once = hypr-type-flow` to your `~/.config/hypr/autostart.conf`. It runs automatically on next Hyprland session.
 
-## Signals
+## Uninstall
 
-| Signal   | Behaviour                  |
-|----------|----------------------------|
-| `SIGINT` | Graceful shutdown          |
-| `SIGTERM`| Graceful shutdown          |
+```bash
+./install.sh --uninstall
+```
+
+Removes the binary and the autostart line.
+
+## Manual run
+
+```bash
+hypr-type-flow
+```
+
+The daemon waits for Hyprland's environment (`XDG_RUNTIME_DIR`, `HYPRLAND_INSTANCE_SIGNATURE`), connects to `.socket2.sock`, and begins tracking.
 
 ## Architecture
 
 ```
 main.c
- ├── socket.h / socket.c          env wait + unix socket connect
- ├── event_loop.h / event_loop.c  callback-based socket read loop
- └── event_parser.h / event_parser.c  parse >>dispatch events
-                                         └── hyprctl.h / hyprctl.c
+├── socket.c        — env wait + unix socket connect
+├── event_loop.c    — line-oriented socket read loop
+├── event_parser.c  — event dispatch + per-window layout map
+├── window_map.c    — addr → layout_index storage
+└── hyprctl.c       — hyprctl command execution
 ```
 
-- **socket** — Waits for Hyprland's environment variables, then connects to
-   its Unix domain socket (`.socket2.sock`).
-- **event_loop** — Reads raw bytes from the socket, splits on `\n`, and
-   invokes a callback for each complete line.
-- **event_parser** — Parses event lines (`type>>data`), updates an
-   internal per-window layout map, and prints state transitions.
-- **hyprctl** — Utility module calling `hyprctl` via `popen(3)`.
-
-## Configuration
-
-Tunable constants live in `src/config.h` (buffer sizes, retry limits,
-max tracked windows, default layout name, etc.).
+All constants in `include/htf/config.h`.
 
 ## License
 

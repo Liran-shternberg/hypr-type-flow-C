@@ -1,19 +1,30 @@
 #include "htf/event_parser.h"
 #include "htf/config.h"
+#include "htf/hyprctl.h"
 #include "htf/window_map.h"
 #include <stdio.h>
 #include <string.h>
 
 /* ---------- persistent state across events ---------- */
 
-static char current_layout[HYPR_LAYOUT_NAME_LEN] = "";
+static int current_layout = HYPR_DEFAULT_LAYOUT_INDEX;
 static char current_window[HYPR_WINDOW_ADDR_LEN] = "";
 
 /* ---------- event handlers ---------- */
 
+static void switch_to_layout(int target) {
+  if (target == current_layout)
+    return;
+
+  char args[128];
+  snprintf(args, sizeof(args), "switchxkblayout all %d", target);
+  run_hyprctl_command(args);
+
+  current_layout = target;
+}
+
 static void handle_layout_change(const char *data) {
   char kb_name[HYPR_LAYOUT_NAME_LEN];
-  char layout_name[HYPR_LAYOUT_NAME_LEN];
 
   const char *comma = strchr(data, ',');
   if (comma == NULL)
@@ -25,17 +36,20 @@ static void handle_layout_change(const char *data) {
   strncpy(kb_name, data, name_len);
   kb_name[name_len] = '\0';
 
-  strncpy(layout_name, comma + 1, sizeof(layout_name) - 1);
-  layout_name[sizeof(layout_name) - 1] = '\0';
-
   if (strstr(kb_name, "virtual-keyboard") != NULL) {
+    DEBUG_LOG("ignoring layout event from virtual device: %s", kb_name);
     return;
   }
 
-  if (strcmp(layout_name, current_layout) != 0) {
-    printf("LAYOUT CHANGED: %s -> %s\n", current_layout, layout_name);
-    strncpy(current_layout, layout_name, sizeof(current_layout) - 1);
-    current_layout[sizeof(current_layout) - 1] = '\0';
+  int real_index = get_active_layout_index(kb_name);
+  if (real_index < 0) {
+    fprintf(stderr, "could not read active layout index for %s\n", kb_name);
+    return;
+  }
+
+  if (real_index != current_layout) {
+    printf("LAYOUT CHANGED: %d -> %d\n", current_layout, real_index);
+    current_layout = real_index;
   }
 }
 
@@ -44,13 +58,14 @@ static void handle_window_focus_change(const char *new_addr) {
     window_map_set(current_window, current_layout);
   }
 
-  const char *saved_layout = window_map_get(new_addr);
-  if (saved_layout != NULL) {
-    printf("[restore] addr=%s saved_layout=%s\n", new_addr, saved_layout);
+  int saved_layout;
+  if (window_map_get(new_addr, &saved_layout)) {
+    printf("[restore] addr=%s saved_layout=%d\n", new_addr, saved_layout);
+    switch_to_layout(saved_layout);
   } else {
-    printf("[new] addr=%s -> default_layout=%s\n", new_addr, HYPR_DEFAULT_LAYOUT);
-    strncpy(current_layout, HYPR_DEFAULT_LAYOUT, sizeof(current_layout) - 1);
-    current_layout[sizeof(current_layout) - 1] = '\0';
+    printf("[new] addr=%s -> default_layout=%d\n", new_addr,
+           HYPR_DEFAULT_LAYOUT_INDEX);
+    switch_to_layout(HYPR_DEFAULT_LAYOUT_INDEX);
   }
 
   strncpy(current_window, new_addr, sizeof(current_window) - 1);
@@ -65,22 +80,24 @@ static void handle_layer_open(const char *layer_name) {
     window_map_set(current_window, current_layout);
   }
 
-  printf("[layer-open] forcing default layout %s\n", HYPR_DEFAULT_LAYOUT);
-  strncpy(current_layout, HYPR_DEFAULT_LAYOUT, sizeof(current_layout) - 1);
-  current_layout[sizeof(current_layout) - 1] = '\0';
+  printf("[layer-open] forcing default layout %d\n", HYPR_DEFAULT_LAYOUT_INDEX);
+  switch_to_layout(HYPR_DEFAULT_LAYOUT_INDEX);
+  current_layout = HYPR_DEFAULT_LAYOUT_INDEX;
 }
 
 static void handle_layer_close(const char *layer_name) {
   if (strcmp(layer_name, "walker") != 0)
     return;
 
-  const char *saved_layout = window_map_get(current_window);
-  const char *restore_to =
-      (saved_layout != NULL) ? saved_layout : HYPR_DEFAULT_LAYOUT;
-
-  printf("[layer-close] restoring layout %s\n", restore_to);
-  strncpy(current_layout, restore_to, sizeof(current_layout) - 1);
-  current_layout[sizeof(current_layout) - 1] = '\0';
+  int saved_layout;
+  if (window_map_get(current_window, &saved_layout)) {
+    printf("[layer-close] restoring layout %d\n", saved_layout);
+    switch_to_layout(saved_layout);
+  } else {
+    printf("[layer-close] restoring default layout %d\n",
+           HYPR_DEFAULT_LAYOUT_INDEX);
+    switch_to_layout(HYPR_DEFAULT_LAYOUT_INDEX);
+  }
 }
 
 /* ---------- dispatch ---------- */
