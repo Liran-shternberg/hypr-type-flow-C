@@ -7,7 +7,7 @@ AUTOSTART_FILE="$HOME/.config/hypr/autostart.conf"
 if [[ "${1:-}" == "--uninstall" ]]; then
   rm -f "$BINDIR/hypr-type-flow"
   if [[ -f "$AUTOSTART_FILE" ]]; then
-    grep -vxF 'exec-once = hypr-type-flow' "$AUTOSTART_FILE" >"$AUTOSTART_FILE.tmp" || true
+    grep -vxF -e "exec-once = $BINDIR/hypr-type-flow" -e 'exec-once = hypr-type-flow' "$AUTOSTART_FILE" >"$AUTOSTART_FILE.tmp" || true
     mv "$AUTOSTART_FILE.tmp" "$AUTOSTART_FILE"
   fi
   echo "Removed $BINDIR/hypr-type-flow"
@@ -30,8 +30,8 @@ if [[ ! -f "$AUTOSTART_FILE" ]]; then
   exit 1
 fi
 
-grep -qxF 'exec-once = hypr-type-flow' "$AUTOSTART_FILE" ||
-  echo 'exec-once = hypr-type-flow' >>"$AUTOSTART_FILE"
+grep -qxF "exec-once = $BINDIR/hypr-type-flow" "$AUTOSTART_FILE" ||
+  echo "exec-once = $BINDIR/hypr-type-flow" >>"$AUTOSTART_FILE"
 
 echo "Installed to $BINDIR/hypr-type-flow"
 echo "Added to $AUTOSTART_FILE (will start on next Hyprland login)"

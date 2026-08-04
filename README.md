@@ -36,7 +36,7 @@ make CC=clang CFLAGS="-O2 -DNDEBUG"
 ./install.sh
 ```
 
-The installer builds, installs the binary to `~/.local/bin`, and adds `exec-once = hypr-type-flow` to your `~/.config/hypr/autostart.conf`. It runs automatically on next Hyprland session.
+The installer builds, installs the binary to `~/.local/bin`, and adds `exec-once = ~/.local/bin/hypr-type-flow` (absolute path, so it works regardless of the session's `PATH`) to your `~/.config/hypr/autostart.conf`. It runs automatically on next Hyprland session.
 
 ## Uninstall
 
