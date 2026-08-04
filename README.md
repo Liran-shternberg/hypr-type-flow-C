@@ -1,10 +1,27 @@
 # hypr-type-flow
 
-A minimal Hyprland daemon that restores per-window keyboard layout on focus change. Built for **Arch** and **Omarchy** — works where others break (e.g., walker, layer-shell launchers), with zero flicker and zero broken layouts.
+A minimal Hyprland daemon that restores per-window keyboard layout on focus change. Made for **Hyprland** and tailor-made for **Omarchy** — but works in both cases.
+
+```
+   ┌────────────┐    ┌────────────┐    ┌────────────┐
+   │   Editor   │    │  Terminal  │    │  Browser   │
+   │   EN/US    │    │   EN/US    │    │    DE      │
+   └─────┬──────┘    └─────┬──────┘    └─────┬──────┘
+         │                 │                 │
+         └─────────────────┼─────────────────┘
+                           │  focus change
+                           ▼
+                  ┌──────────────────┐
+                  │  hypr-type-flow  │
+                  └──────────────────┘
+                           │  switchxkblayout
+                           ▼
+               each window keeps its own layout
+```
 
 ## Why this exists
 
-Most per-window layout tools miss events from layer-shell surfaces like walker, race with manual layout switches, or spawn `hyprctl` on every keystroke. `hypr-type-flow` listens to Hyprland's socket, tracks the real layout index per window, and restores it atomically via `hyprctl switchxkblayout`. No polling, no hacks, no overhead.
+`hypr-type-flow` is a better implementation of existing per-window layout plugins. Most tools miss events from layer-shell surfaces like walker, race with manual layout switches, or spawn `hyprctl` on every keystroke. `hypr-type-flow` listens to Hyprland's socket, tracks the real layout index per window, and restores it atomically via `hyprctl switchxkblayout`. No polling, no hacks, no overhead.
 
 ## Features
 
@@ -48,6 +65,14 @@ Removes the binary and the autostart line.
 
 ## Manual run
 
+First build the binary with `make` (see [Build](#build)):
+
+```bash
+make
+```
+
+Then run the daemon:
+
 ```bash
 hypr-type-flow
 ```
@@ -62,6 +87,7 @@ main.c
 ├── event_loop.c    — line-oriented socket read loop
 ├── event_parser.c  — event dispatch + per-window layout map
 ├── window_map.c    — addr → layout_index storage
+├── string_utils.c  — string helpers (e.g. split before delimiter)
 └── hyprctl.c       — hyprctl command execution
 ```
 
