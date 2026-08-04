@@ -35,25 +35,27 @@ A minimal Hyprland daemon that restores per-window keyboard layout on focus chan
 - **GCC** or **Clang** (C11)
 - `hyprctl` in `$PATH`
 
-## Build
-
-```bash
-make
-```
-
-Override compiler/flags if needed:
-
-```bash
-make CC=clang CFLAGS="-O2 -DNDEBUG"
-```
-
 ## Install
 
+The easy way:
+
 ```bash
+git clone https://github.com/Liran-shternberg/hypr-type-flow-C.git
+cd hypr-type-flow-C
 ./install.sh
 ```
 
-The installer builds, installs the binary to `~/.local/bin`, and adds `exec-once = ~/.local/bin/hypr-type-flow` (absolute path, so it works regardless of the session's `PATH`) to your `~/.config/hypr/autostart.conf`. It runs automatically on next Hyprland session.
+That builds the binary, puts it in `~/.local/bin`, and adds an `exec-once` line to `~/.config/hypr/autostart.conf` so it starts automatically on your next Hyprland session.
+
+By hand:
+
+```bash
+make
+install -m755 hypr-type-flow ~/.local/bin/
+echo "exec-once = ~/.local/bin/hypr-type-flow" >> ~/.config/hypr/autostart.conf
+```
+
+Make sure `~/.config/hypr/autostart.conf` is sourced from your `hyprland.conf`.
 
 ## Uninstall
 
@@ -65,7 +67,7 @@ Removes the binary and the autostart line.
 
 ## Manual run
 
-First build the binary with `make` (see [Build](#build)):
+First build the binary with `make`:
 
 ```bash
 make
