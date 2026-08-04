@@ -1,5 +1,6 @@
 #include "htf/hyprctl.h"
 #include "htf/config.h"
+#include "htf/string_utils.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -44,8 +45,12 @@ int get_active_layout_index(const char *device_name) {
   if (colon == NULL)
     return -1;
 
-  int index = atoi(colon + 1);
-  return index;
+  char value[32];
+  if (str_before_delim(colon + 1, ',', value, sizeof(value)) < 0) {
+    int idx = atoi(colon + 1);
+    return idx;
+  }
+  return atoi(value);
 }
 
 void run_hyprctl_command(const char *args) {

@@ -24,6 +24,7 @@ void window_map_set(const char *addr, int layout_index) {
       map[i].addr[sizeof(map[i].addr) - 1] = '\0';
       map[i].layout_index = layout_index;
       map[i].used = 1;
+      printf("[map] added addr=%s layout=%d\n", addr, layout_index);
       return;
     }
   }
@@ -38,4 +39,15 @@ int window_map_get(const char *addr, int *out_index) {
     }
   }
   return 0;
+}
+
+void window_map_delete(const char *addr) {
+  for (int i = 0; i < HYPR_MAX_WINDOWS; i++) {
+    if (map[i].used && strcmp(map[i].addr, addr) == 0) {
+      map[i].used = 0;
+      printf("[map] removed addr=%s\n", addr);
+      return;
+    }
+  }
+  printf("[map] delete miss addr=%s\n", addr);
 }

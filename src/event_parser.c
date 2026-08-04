@@ -1,6 +1,7 @@
 #include "htf/event_parser.h"
 #include "htf/config.h"
 #include "htf/hyprctl.h"
+#include "htf/string_utils.h"
 #include "htf/window_map.h"
 #include <stdio.h>
 #include <string.h>
@@ -26,15 +27,8 @@ static void switch_to_layout(int target) {
 static void handle_layout_change(const char *data) {
   char kb_name[HYPR_LAYOUT_NAME_LEN];
 
-  const char *comma = strchr(data, ',');
-  if (comma == NULL)
+  if (str_before_delim(data, ',', kb_name, sizeof(kb_name)) < 0)
     return;
-
-  size_t name_len = comma - data;
-  if (name_len >= sizeof(kb_name))
-    name_len = sizeof(kb_name) - 1;
-  strncpy(kb_name, data, name_len);
-  kb_name[name_len] = '\0';
 
   if (strstr(kb_name, "virtual-keyboard") != NULL) {
     DEBUG_LOG("ignoring layout event from virtual device: %s", kb_name);
@@ -54,6 +48,11 @@ static void handle_layout_change(const char *data) {
 }
 
 static void handle_window_focus_change(const char *new_addr) {
+  if (new_addr[0] == '\0') {
+    current_window[0] = '\0';
+    return;
+  }
+
   if (current_window[0] != '\0') {
     window_map_set(current_window, current_layout);
   }
@@ -100,6 +99,12 @@ static void handle_layer_close(const char *layer_name) {
   }
 }
 
+static void handle_window_close(const char *addr) {
+  window_map_delete(addr);
+  if (current_window[0] != '\0' && strcmp(current_window, addr) == 0)
+    current_window[0] = '\0';
+}
+
 /* ---------- dispatch ---------- */
 
 void parse_event(const char *line) {
@@ -122,10 +127,17 @@ void parse_event(const char *line) {
   if (strcmp(type, "activelayout") == 0) {
     handle_layout_change(data);
   } else if (strcmp(type, "activewindowv2") == 0) {
-    handle_window_focus_change(data);
+    char addr[HYPR_WINDOW_ADDR_LEN];
+    if (str_before_delim(data, ',', addr, sizeof(addr)) >= 0) {
+      handle_window_focus_change(addr);
+    } else {
+      handle_window_focus_change(data);
+    }
   } else if (strcmp(type, "openlayer") == 0) {
     handle_layer_open(data);
   } else if (strcmp(type, "closelayer") == 0) {
     handle_layer_close(data);
+  } else if (strcmp(type, "closewindow") == 0) {
+    handle_window_close(data);
   }
 }

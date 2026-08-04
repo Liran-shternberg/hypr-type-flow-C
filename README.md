@@ -32,17 +32,11 @@ make CC=clang CFLAGS="-O2 -DNDEBUG"
 
 ## Install
 
-**System-wide (recommended):**
 ```bash
-sudo ./install.sh
+./install.sh
 ```
 
-**User-local (no sudo):**
-```bash
-PREFIX=~/.local ./install.sh
-```
-
-The installer builds, installs the binary, and adds `exec-once = hypr-type-flow` to your `~/.config/hypr/autostart.conf`. It runs automatically on next Hyprland session.
+The installer builds, installs the binary to `~/.local/bin`, and adds `exec-once = hypr-type-flow` to your `~/.config/hypr/autostart.conf`. It runs automatically on next Hyprland session.
 
 ## Uninstall
 
