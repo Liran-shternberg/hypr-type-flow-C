@@ -19,6 +19,8 @@ A minimal Hyprland daemon that restores per-window keyboard layout on focus chan
                each window keeps its own layout
 ```
 
+![Demo](demo.gif)
+
 ## Why this exists
 
 `hypr-type-flow` is a better implementation of existing per-window layout plugins. Most tools miss events from layer-shell surfaces like walker, race with manual layout switches, or spawn `hyprctl` on every keystroke. `hypr-type-flow` listens to Hyprland's socket, tracks the real layout index per window, and restores it atomically via `hyprctl switchxkblayout`. No polling, no hacks, no overhead.
