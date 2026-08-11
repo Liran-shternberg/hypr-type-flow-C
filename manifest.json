@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "hypr-type-flow",
+  "name": "hypr-type-flow",
+  "version": "1.0.0",
+  "author": "Liran-Shternberg",
+  "description": "Per-window keyboard layouts for Hyprland",
+  "kinds": ["service"],
+  "entryPoints": { "service": "Plugin.qml" }
+}

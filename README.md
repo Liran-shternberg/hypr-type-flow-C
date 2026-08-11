@@ -59,6 +59,18 @@ echo "exec-once = ~/.local/bin/hypr-type-flow" >> ~/.config/hypr/autostart.conf
 
 Make sure `~/.config/hypr/autostart.conf` is sourced from your `hyprland.conf`.
 
+## Omarchy plugin (future)
+
+The repo also ships as an `omarchy-shell` plugin for the upcoming Quickshell-based Omarchy (`manifest.json` + `Plugin.qml`). Once that version is installed:
+
+```bash
+omarchy plugin add https://github.com/Liran-shternberg/hypr-type-flow-C.git
+cd ~/.config/omarchy/plugins/hypr-type-flow && make
+omarchy plugin enable hypr-type-flow
+```
+
+The plugin runs the daemon as a headless `service` (no UI) from the plugin directory. On the current Omarchy, use the regular [install](#install) instead.
+
 ## Uninstall
 
 ```bash
