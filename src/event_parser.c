@@ -72,7 +72,7 @@ static void handle_window_focus_change(const char *new_addr) {
 }
 
 static void handle_layer_open(const char *layer_name) {
-  if (strcmp(layer_name, "walker") != 0)
+  if (strcmp(layer_name, "omarchy-menu") != 0 && strcmp(layer_name, "walker") != 0)
     return;
 
   if (current_window[0] != '\0') {
@@ -85,7 +85,7 @@ static void handle_layer_open(const char *layer_name) {
 }
 
 static void handle_layer_close(const char *layer_name) {
-  if (strcmp(layer_name, "walker") != 0)
+  if (strcmp(layer_name, "omarchy-menu") != 0 && strcmp(layer_name, "walker") != 0)
     return;
 
   int saved_layout;

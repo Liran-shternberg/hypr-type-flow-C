@@ -47,9 +47,22 @@ cd hypr-type-flow-C
 ./install.sh
 ```
 
-That builds the binary, puts it in `~/.local/bin`, and adds an `exec-once` line to `~/.config/hypr/autostart.conf` so it starts automatically on your next Hyprland session.
+That builds the binary, puts it in `~/.local/bin`, and registers it in your autostart so it starts on your next Hyprland session. The installer auto-detects your setup:
+
+- **Omarchy 4** (Lua config): appends `o.launch_on_start("~/.local/bin/hypr-type-flow")` to `~/.config/hypr/autostart.lua`, which is sourced from `hyprland.lua`.
+- **Legacy Omarchy / plain Hyprland**: appends `exec-once = ~/.local/bin/hypr-type-flow` to `~/.config/hypr/autostart.conf`.
 
 By hand:
+
+Omarchy 4:
+
+```bash
+make
+install -m755 hypr-type-flow ~/.local/bin/
+echo 'o.launch_on_start("~/.local/bin/hypr-type-flow")' >> ~/.config/hypr/autostart.lua
+```
+
+Legacy / plain Hyprland:
 
 ```bash
 make
@@ -57,19 +70,27 @@ install -m755 hypr-type-flow ~/.local/bin/
 echo "exec-once = ~/.local/bin/hypr-type-flow" >> ~/.config/hypr/autostart.conf
 ```
 
-Make sure `~/.config/hypr/autostart.conf` is sourced from your `hyprland.conf`.
+Make sure the corresponding autostart file is sourced from your Hyprland config (`hyprland.lua` in Omarchy 4, `hyprland.conf` elsewhere).
 
-## Omarchy plugin (future)
+## Omarchy 4+ (plugin)
 
-The repo also ships as an `omarchy-shell` plugin for the upcoming Quickshell-based Omarchy (`manifest.json` + `Plugin.qml`). Once that version is installed:
+Native Omarchy 4 plugin — install, enable, and manage it like any other:
 
 ```bash
-omarchy plugin add https://github.com/Liran-shternberg/hypr-type-flow-C.git
-cd ~/.config/omarchy/plugins/hypr-type-flow && make
-omarchy plugin enable hypr-type-flow
+omarchy plugin add https://github.com/Liran-shternberg/hypr-type-flow-C.git --enable
 ```
 
-The plugin runs the daemon as a headless `service` (no UI) from the plugin directory. On the current Omarchy, use the regular [install](#install) instead.
+The daemon auto-builds into `~/.cache/hypr-type-flow` on first run. Manage with:
+
+```bash
+omarchy plugin list                  # see it under "hypr-type-flow"
+omarchy plugin disable hypr-type-flow
+omarchy plugin enable  hypr-type-flow
+omarchy plugin update  hypr-type-flow
+omarchy plugin remove  hypr-type-flow
+```
+
+On Omarchy 3 or plain Hyprland, use the regular [install](#install) instead.
 
 ## Uninstall
 

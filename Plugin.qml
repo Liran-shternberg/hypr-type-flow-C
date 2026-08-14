@@ -4,13 +4,11 @@ import Quickshell.Io
 Item {
   id: root
 
-  readonly property string daemonPath: root.manifest.__sourceDir + "/hypr-type-flow"
-
   property bool daemonStartedOnce: false
 
   Process {
     id: daemon
-    command: [ root.daemonPath ]
+    command: [ "/bin/sh", root.manifest.__sourceDir + "/run.sh" ]
     running: true
     onStarted: root.daemonStartedOnce = true
     onExited: (code, status) => {
