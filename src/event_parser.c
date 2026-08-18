@@ -49,6 +49,9 @@ static void handle_layout_change(const char *data) {
 
 static void handle_window_focus_change(const char *new_addr) {
   if (new_addr[0] == '\0') {
+    if (current_window[0] != '\0') {
+      window_map_set(current_window, current_layout);
+    }
     current_window[0] = '\0';
     return;
   }

@@ -23,4 +23,4 @@ if [ "$needs_build" -eq 1 ]; then
     >/dev/null
 fi
 
-exec "$BIN"
+exec "$BIN" 2>&1 | logger -t hypr-type-flow

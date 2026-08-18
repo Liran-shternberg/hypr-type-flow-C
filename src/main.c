@@ -17,6 +17,8 @@ int main(void) {
   signal(SIGINT, handle_signal);
   signal(SIGTERM, handle_signal);
 
+  setvbuf(stdout, NULL, _IOLBF, 0);
+
   const char *runtime_dir = NULL;
   const char *hypr_sig = NULL;
 
