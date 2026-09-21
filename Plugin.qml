@@ -25,7 +25,7 @@ Item {
 
   onManifestChanged: {
     if (!root.manifest) return
-    daemon.command = [ "/bin/sh", root.manifest.__sourceDir + "/run.sh" ]
+    daemon.command = [ "/bin/sh", Qt.resolvedUrl("run.sh").toString().replace("file://", "") ]
     daemon.running = true
   }
 }
