@@ -28,4 +28,12 @@ Item {
     daemon.command = [ "/bin/sh", Qt.resolvedUrl("run.sh").toString().replace("file://", "") ]
     daemon.running = true
   }
+
+  // A plugin reload destroys this item; stop the daemon so a reload never
+  // leaves a second copy listening on the Hyprland event socket.
+  Component.onDestruction: {
+    root.daemonStartedOnce = false
+    restartTimer.stop()
+    daemon.running = false
+  }
 }

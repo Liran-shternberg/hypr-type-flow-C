@@ -1,134 +1,83 @@
 # hypr-type-flow
 
-A minimal Hyprland daemon that restores per-window keyboard layout on focus change. Made for **Hyprland** and tailor-made for **Omarchy** — but works in both cases.
+**Every window keeps its own keyboard layout.** A tiny background service for
+[Omarchy](https://omarchy.org) Quattro that remembers the layout you were typing
+in per window, and puts it back when you focus that window again.
 
-```
-   ┌────────────┐    ┌────────────┐    ┌────────────┐
-   │   Editor   │    │  Terminal  │    │  Browser   │
-   │   EN/US    │    │   EN/US    │    │    DE      │
-   └─────┬──────┘    └─────┬──────┘    └─────┬──────┘
-         │                 │                 │
-         └─────────────────┼─────────────────┘
-                           │  focus change
-                           ▼
-                  ┌──────────────────┐
-                  │  hypr-type-flow  │
-                  └──────────────────┘
-                           │  switchxkblayout
-                           ▼
-               each window keeps its own layout
-```
-
-![Demo](demo.gif)
+![hypr-type-flow](preview.png)
 
 ## Why this exists
 
-`hypr-type-flow` is a better implementation of existing per-window layout plugins. Most tools miss events from layer-shell surfaces like walker, race with manual layout switches, or spawn `hyprctl` on every keystroke. `hypr-type-flow` listens to Hyprland's socket, tracks the real layout index per window, and restores it atomically via `hyprctl switchxkblayout`. No polling, no hacks, no overhead.
+Most per-window layout tools miss layer-shell surfaces like walker, race with a
+manual layout switch, or spawn `hyprctl` on every keystroke. hypr-type-flow
+listens to Hyprland's event socket, tracks the real layout index per window, and
+restores it once per focus change — no polling, no key hooks, no overhead.
 
-## Features
-
-- **Per-window layout memory** — each window remembers its last layout
-- **Layer-shell aware** — forces default on open, restores on close (walker is one example where others fail)
-- **Lightweight** — ~400 lines C, single binary, ~500KB RSS, no background threads or polling
-
-## Requirements
-
-- Linux with **Hyprland** ≥ 0.40
-- **GCC** or **Clang** (C11)
-- `hyprctl` in `$PATH`
-
-## Install
-
-The easy way:
-
-```bash
-git clone https://github.com/Liran-shternberg/hypr-type-flow-C.git
-cd hypr-type-flow-C
-./install.sh
-```
-
-That builds the binary, puts it in `~/.local/bin`, and registers it in your autostart so it starts on your next Hyprland session. The installer auto-detects your setup:
-
-- **Omarchy 4** (Lua config): appends `o.launch_on_start("~/.local/bin/hypr-type-flow")` to `~/.config/hypr/autostart.lua`, which is sourced from `hyprland.lua`.
-- **Legacy Omarchy / plain Hyprland**: appends `exec-once = ~/.local/bin/hypr-type-flow` to `~/.config/hypr/autostart.conf`.
-
-By hand:
-
-Omarchy 4:
-
-```bash
-make
-install -m755 hypr-type-flow ~/.local/bin/
-echo 'o.launch_on_start("~/.local/bin/hypr-type-flow")' >> ~/.config/hypr/autostart.lua
-```
-
-Legacy / plain Hyprland:
-
-```bash
-make
-install -m755 hypr-type-flow ~/.local/bin/
-echo "exec-once = ~/.local/bin/hypr-type-flow" >> ~/.config/hypr/autostart.conf
-```
-
-Make sure the corresponding autostart file is sourced from your Hyprland config (`hyprland.lua` in Omarchy 4, `hyprland.conf` elsewhere).
-
-## Omarchy 4+ (plugin)
-
-Native Omarchy 4 plugin — install, enable, and manage it like any other:
+## Install (Omarchy Quattro)
 
 ```bash
 omarchy plugin add https://github.com/Liran-shternberg/hypr-type-flow-C.git --enable
 ```
 
-The daemon auto-builds into `~/.cache/hypr-type-flow` on first run. Manage with:
+That is the whole install. On first start the plugin builds its small C daemon
+into `~/.cache/hypr-type-flow`, then starts with `omarchy-shell` on every login.
+
+Manage it like any other Omarchy plugin:
 
 ```bash
-omarchy plugin list                  # see it under "hypr-type-flow"
+omarchy plugin list                  # hypr-type-flow should be listed and enabled
 omarchy plugin disable hypr-type-flow
 omarchy plugin enable  hypr-type-flow
 omarchy plugin update  hypr-type-flow
 omarchy plugin remove  hypr-type-flow
 ```
 
-On Omarchy 3 or plain Hyprland, use the regular [install](#install) instead.
+## Requirements
+
+- Omarchy Quattro (4.x) — the plugin ships as a native `service` plugin
+- `gcc` (or `clang`) and `make`, used once to build the daemon
+- Hyprland 0.40 or newer, with `hyprctl` in `$PATH`
+
+## Check that it works
+
+Open two windows, set a different layout in each, then move focus back and forth:
+each window should come back to the layout it had. To see the daemon:
+
+```bash
+pgrep -a hypr-type-flow
+tail -n 20 ~/.cache/hypr-type-flow/daemon.log
+```
+
+If nothing is running, check that a compiler and `make` are installed, then
+re-enable the plugin:
+
+```bash
+omarchy plugin disable hypr-type-flow
+omarchy plugin enable  hypr-type-flow
+```
+
+## How it works
+
+```
+Plugin.qml  ──starts──▶  run.sh  ──builds once──▶  ~/.cache/hypr-type-flow/hypr-type-flow
+                                                        │
+                                          listens on Hyprland's .socket2.sock
+                                                        │
+                                        focus change ──▶ restore that window's layout
+                                                     via hyprctl switchxkblayout
+```
+
+- `Plugin.qml` — the Omarchy Quattro plugin entry point; starts and restarts the daemon
+- `run.sh` — builds the daemon from `src/` when needed, then execs it
+- `src/` — the daemon: socket reader, event parser, per-window layout map, `hyprctl` calls
+- `manifest.json` — Omarchy plugin manifest
 
 ## Uninstall
 
 ```bash
-./install.sh --uninstall
+omarchy plugin remove hypr-type-flow
+rm -rf ~/.cache/hypr-type-flow
 ```
-
-Removes the binary and the autostart line.
-
-## Manual run
-
-First build the binary with `make`:
-
-```bash
-make
-```
-
-Then run the daemon:
-
-```bash
-hypr-type-flow
-```
-
-The daemon waits for Hyprland's environment (`XDG_RUNTIME_DIR`, `HYPRLAND_INSTANCE_SIGNATURE`), connects to `.socket2.sock`, and begins tracking.
-
-## Architecture
-
-```
-main.c
-├── socket.c        — env wait + unix socket connect
-├── event_loop.c    — line-oriented socket read loop
-├── event_parser.c  — event dispatch + per-window layout map
-├── window_map.c    — addr → layout_index storage
-├── string_utils.c  — string helpers (e.g. split before delimiter)
-└── hyprctl.c       — hyprctl command execution
-```
-
-All constants in `include/htf/config.h`.
 
 ## License
 

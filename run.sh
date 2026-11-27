@@ -23,4 +23,12 @@ if [ "$needs_build" -eq 1 ]; then
     >/dev/null
 fi
 
-exec "$BIN" 2>&1 | logger -t hypr-type-flow
+LOG="$CACHE_DIR/daemon.log"
+# Keep the log small; it only matters for troubleshooting.
+if [ -f "$LOG" ] && [ "$(wc -c <"$LOG")" -gt 1048576 ]; then
+  : >"$LOG"
+fi
+
+# exec, with no pipeline: the plugin's Process then owns the daemon pid, so
+# reloading or disabling the plugin actually stops this instance.
+exec "$BIN" >>"$LOG" 2>&1
