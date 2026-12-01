@@ -10,11 +10,12 @@
 
 static int current_layout = HYPR_DEFAULT_LAYOUT_INDEX;
 static char current_window[HYPR_WINDOW_ADDR_LEN] = "";
+static int in_overlay = 0;
 
 /* ---------- event handlers ---------- */
 
-static void switch_to_layout(int target) {
-  if (target == current_layout)
+static void switch_to_layout(int target, int force) {
+  if (!force && target == current_layout)
     return;
 
   char args[128];
@@ -45,9 +46,15 @@ static void handle_layout_change(const char *data) {
     printf("LAYOUT CHANGED: %d -> %d\n", current_layout, real_index);
     current_layout = real_index;
   }
+
+  /* keep the per-window table live, except while an overlay owns the layout */
+  if (!in_overlay && current_window[0] != '\0')
+    window_map_set(current_window, current_layout);
 }
 
 static void handle_window_focus_change(const char *new_addr) {
+  in_overlay = 0;
+
   if (new_addr[0] == '\0') {
     if (current_window[0] != '\0') {
       window_map_set(current_window, current_layout);
@@ -63,43 +70,38 @@ static void handle_window_focus_change(const char *new_addr) {
   int saved_layout;
   if (window_map_get(new_addr, &saved_layout)) {
     printf("[restore] addr=%s saved_layout=%d\n", new_addr, saved_layout);
-    switch_to_layout(saved_layout);
+    switch_to_layout(saved_layout, 0);
   } else {
     printf("[new] addr=%s -> default_layout=%d\n", new_addr,
            HYPR_DEFAULT_LAYOUT_INDEX);
-    switch_to_layout(HYPR_DEFAULT_LAYOUT_INDEX);
+    switch_to_layout(HYPR_DEFAULT_LAYOUT_INDEX, 0);
   }
 
   strncpy(current_window, new_addr, sizeof(current_window) - 1);
   current_window[sizeof(current_window) - 1] = '\0';
 }
 
-static void handle_layer_open(const char *layer_name) {
-  if (strcmp(layer_name, "omarchy-menu") != 0 && strcmp(layer_name, "walker") != 0)
+/* Any layer mapping or any submap being set means a menu/panel just took the
+   keyboard, whatever it is called. Both a panel and the launcher can map
+   several surfaces, so only the transition counts. */
+static void overlay_enter(void) {
+  if (in_overlay)
     return;
 
-  if (current_window[0] != '\0') {
-    window_map_set(current_window, current_layout);
-  }
-
-  printf("[layer-open] forcing default layout %d\n", HYPR_DEFAULT_LAYOUT_INDEX);
-  switch_to_layout(HYPR_DEFAULT_LAYOUT_INDEX);
-  current_layout = HYPR_DEFAULT_LAYOUT_INDEX;
+  in_overlay = 1;
+  current_window[0] = '\0';
+  printf("[overlay] enter -> default layout %d\n", HYPR_DEFAULT_LAYOUT_INDEX);
+  switch_to_layout(HYPR_DEFAULT_LAYOUT_INDEX, 1);
 }
 
-static void handle_layer_close(const char *layer_name) {
-  if (strcmp(layer_name, "omarchy-menu") != 0 && strcmp(layer_name, "walker") != 0)
+/* The menu closing refocuses a window, and that regular focus event restores
+   the layout from the table. This only clears the flag. */
+static void overlay_leave(void) {
+  if (!in_overlay)
     return;
 
-  int saved_layout;
-  if (window_map_get(current_window, &saved_layout)) {
-    printf("[layer-close] restoring layout %d\n", saved_layout);
-    switch_to_layout(saved_layout);
-  } else {
-    printf("[layer-close] restoring default layout %d\n",
-           HYPR_DEFAULT_LAYOUT_INDEX);
-    switch_to_layout(HYPR_DEFAULT_LAYOUT_INDEX);
-  }
+  in_overlay = 0;
+  printf("[overlay] leave\n");
 }
 
 static void handle_window_close(const char *addr) {
@@ -137,9 +139,14 @@ void parse_event(const char *line) {
       handle_window_focus_change(data);
     }
   } else if (strcmp(type, "openlayer") == 0) {
-    handle_layer_open(data);
+    overlay_enter();
   } else if (strcmp(type, "closelayer") == 0) {
-    handle_layer_close(data);
+    overlay_leave();
+  } else if (strcmp(type, "submap") == 0) {
+    if (data[0] == '\0')
+      overlay_leave();
+    else
+      overlay_enter();
   } else if (strcmp(type, "closewindow") == 0) {
     handle_window_close(data);
   }
